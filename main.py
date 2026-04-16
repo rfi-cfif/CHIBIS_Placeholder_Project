@@ -1,6 +1,10 @@
 import requests
 import pandas as pd
 import time
+import sqlite3
+import ast
+from schemas import CREATE_USERS_TABLE, CREATE_POSTS_TABLE, CREATE_COMMENTS_TABLE
+
 
 # URL для API
 BASE_URL = 'https://jsonplaceholder.typicode.com'
@@ -9,11 +13,11 @@ BASE_URL = 'https://jsonplaceholder.typicode.com'
 def check_connect():
     response = requests.get(BASE_URL)
     if response.status_code == 200: print('Connection successful!')
-    else: print(f'Connection failed with status code: {response.status_code}')
+    else: print(f'Соединения нет.. Код ошибки: {response.status_code}')
 
 # Загрузка ресурсов и сохранение их в формате CSV
 def fetch_save(resource):
-    print(f'Загрузка {resource}...')
+    print(f'Загрузка {resource}..')
 
     try:
         responce = requests.get(f'{BASE_URL}/{resource}', timeout=10)
@@ -29,10 +33,52 @@ def fetch_save(resource):
     except requests.exceptions.Timeout:
         print(f'Timeout при загрузке {resource}')
 
+# Трансформация данных пользователей: распаковка полей address и company
+def transform_users():
+    try:
+        df = pd.read_csv('data/users.csv')
+        df['address'] = df['address'].apply(ast.literal_eval)
+        df['company'] = df['company'].apply(ast.literal_eval)
+
+        address = pd.json_normalize(df['address'])
+        address.columns = [f'address_{col}' for col in address.columns]
+
+        company = pd.json_normalize(df['company'])
+        company.columns = [f'company_{col}' for col in company.columns]
+
+        df_res = pd.concat([
+            df.drop(['address', 'company'], axis=1),
+            address,
+            company
+        ], axis=1)
+
+        df_res.to_csv('data/users_transformed.csv', index=False)
+        print('users успешно транформированы и сохранены')
+    
+    except Exception as e:
+        print(f'Ошибка при трансформации users: {e}')
+
+# Создание БД, если нет, и открытие соединения
+def init_db():
+    conn = sqlite3.connect('data/placeholder.db')
+    cursor = conn.cursor()
+
+    cursor.execute(CREATE_USERS_TABLE)
+    cursor.execute(CREATE_POSTS_TABLE)
+    cursor.execute(CREATE_COMMENTS_TABLE)
+
+    conn.commit()
+    conn.close()
+    print('База данных placeholder и таблицы созданы')
+
+
 if __name__ == '__main__':
     # Список ресурсов
-    resource_list = ['users', 'posts', 'comments']
+    # resource_list = ['users', 'posts', 'comments']
 
-    for res in resource_list:
-        fetch_save(res)
-        time.sleep(1)
+    # for res in resource_list:
+    #     fetch_save(res)
+    #     time.sleep(1)
+
+    # transform_users()
+    init_db()
