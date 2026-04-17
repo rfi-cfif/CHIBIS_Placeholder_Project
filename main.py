@@ -1,27 +1,46 @@
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 import pandas as pd
 import os
-import sqlite3
-import ast
 import time
+import ast
+import sqlite3
 from schemas import *
 
 
 # URL для API
 BASE_URL = 'https://jsonplaceholder.typicode.com'
 
+
 # Проверка подключения к API
 def check_connect():
     response = requests.get(BASE_URL)
-    if response.status_code == 200: print('Connection successful!')
-    else: print(f'Соединения нет.. Код ошибки: {response.status_code}')
+    if response.status_code == 200:
+        print('Успешное соединение с API')
+    else:
+        print(f'Соединения нет.. Код ошибки: {response.status_code}')
+
+
+# Настройка сессии с ретраями
+def get_session():
+    session = requests.Session()
+    retries = Retry(
+        total=5, 
+        backoff_factor=1, 
+        status_forcelist=[500, 502, 503, 504])
+
+    session.mount('https://', HTTPAdapter(max_retries=retries))
+    return session
+
 
 # Загрузка ресурсов и сохранение их в формате CSV
 def fetch_save(resource):
     print(f'Загрузка {resource}..')
 
     try:
-        responce = requests.get(f'{BASE_URL}/{resource}', timeout=20)
+        session = get_session()
+        responce = session.get(f'{BASE_URL}/{resource}', timeout=20)
 
         if responce.status_code == 200:
             data = responce.json()
@@ -31,11 +50,10 @@ def fetch_save(resource):
         else:
             print(f'Загрузить {resource} не удалось.. Статус код: {responce.status_code}')
 
-    # except requests.exceptions.Timeout:
-    #     print(f'Timeout при загрузке {resource}')
     except Exception as e:
         print(f'Ошибка при загрузке {resource}: {e}')
         exit()
+
 
 # Трансформация данных пользователей: распаковка полей address и company
 def transform_users():
@@ -61,6 +79,8 @@ def transform_users():
     
     except Exception as e:
         print(f'Ошибка при трансформации users: {e}')
+        exit()
+
 
 # Создание БД, если нет, и открытие соединения
 def init_db():
@@ -75,28 +95,28 @@ def init_db():
     conn.close()
     print('База данных placeholder и таблицы созданы')
 
+
 # Загрузка данных из CSV в БД
 def load_to_db():
-    conn = sqlite3.connect('data/placeholder.db')
-    cursor = conn.cursor()
-    files_dict = {
-        'users': 'users_transformed.csv',
-        'posts': 'posts.csv',
-        'comments': 'comments.csv'
-    }
-
     try:
+        conn = sqlite3.connect('data/placeholder.db')
+        cursor = conn.cursor()
+        files_dict = {
+            'users': 'users_transformed.csv',
+            'posts': 'posts.csv',
+            'comments': 'comments.csv'}
+
         for table, file in files_dict.items():
             cursor.execute(f'DELETE FROM {table}')
             df = pd.read_csv(f'data/{file}')
             df.to_sql(table, conn, if_exists='append', index=False)
         
         print('Данные успешно загружены в базу')
+        conn.close()
     
     except Exception as e:
         print(f'Ошибка при загрузке данных в БД: {e}')
-    
-    conn.close()
+        exit()
 
 
 if __name__ == '__main__':
