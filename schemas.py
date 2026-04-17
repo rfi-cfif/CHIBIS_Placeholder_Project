@@ -21,20 +21,20 @@ CREATE_USERS_TABLE = '''
 CREATE_POSTS_TABLE = '''
     CREATE TABLE IF NOT EXISTS posts (
         id INTEGER PRIMARY KEY,
-        userID INTEGER,
+        userId INTEGER,
         title TEXT,
         body TEXT,
-        FOREIGN KEY (userID) REFERENCES users (id)
+        FOREIGN KEY (userId) REFERENCES users (id)
     )
 '''
 
 CREATE_COMMENTS_TABLE = '''
     CREATE TABLE IF NOT EXISTS comments (
         id INTEGER PRIMARY KEY,
-        postID INTEGER,
+        postId INTEGER,
         name TEXT,
         email TEXT,
         body TEXT,
-        FOREIGN KEY (postID) REFERENCES posts (id)
+        FOREIGN KEY (postId) REFERENCES posts (id)
     )
 '''

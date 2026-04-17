@@ -40,10 +40,10 @@ def transform_users():
         df['address'] = df['address'].apply(ast.literal_eval)
         df['company'] = df['company'].apply(ast.literal_eval)
 
-        address = pd.json_normalize(df['address'])
+        address = pd.json_normalize(df['address'], sep='_')
         address.columns = [f'address_{col}' for col in address.columns]
 
-        company = pd.json_normalize(df['company'])
+        company = pd.json_normalize(df['company'], sep='_')
         company.columns = [f'company_{col}' for col in company.columns]
 
         df_res = pd.concat([
@@ -71,14 +71,37 @@ def init_db():
     conn.close()
     print('База данных placeholder и таблицы созданы')
 
+# Загрузка данных из CSV в БД
+def load_to_db():
+    conn = sqlite3.connect('data/placeholder.db')
+    cursor = conn.cursor()
+    files_dict = {
+        'users': 'users_transformed.csv',
+        'posts': 'posts.csv',
+        'comments': 'comments.csv'
+    }
+
+    try:
+        for table, file in files_dict.items():
+            cursor.execute(f'DELETE FROM {table}')
+            df = pd.read_csv(f'data/{file}')
+            df.to_sql(table, conn, if_exists='append', index=False)
+        
+        print('Данные успешно загружены в базу')
+    
+    except Exception as e:
+        print(f'Ошибка при загрузке данных в БД: {e}')
+    
+    conn.close()
+
 
 if __name__ == '__main__':
-    # Список ресурсов
     # resource_list = ['users', 'posts', 'comments']
 
     # for res in resource_list:
     #     fetch_save(res)
     #     time.sleep(1)
 
-    # transform_users()
+    transform_users()
     init_db()
+    load_to_db()
