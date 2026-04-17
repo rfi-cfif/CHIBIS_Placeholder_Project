@@ -28,5 +28,6 @@ def check_db():
     except Exception as e:
         print(f'Ошибка при проверке БД: {e}')
 
+
 if __name__ == '__main__':
     check_db()

@@ -1,9 +1,10 @@
 import requests
 import pandas as pd
-import time
+import os
 import sqlite3
 import ast
-from schemas import CREATE_USERS_TABLE, CREATE_POSTS_TABLE, CREATE_COMMENTS_TABLE
+import time
+from schemas import *
 
 
 # URL для API
@@ -20,7 +21,7 @@ def fetch_save(resource):
     print(f'Загрузка {resource}..')
 
     try:
-        responce = requests.get(f'{BASE_URL}/{resource}', timeout=10)
+        responce = requests.get(f'{BASE_URL}/{resource}', timeout=20)
 
         if responce.status_code == 200:
             data = responce.json()
@@ -30,8 +31,11 @@ def fetch_save(resource):
         else:
             print(f'Загрузить {resource} не удалось.. Статус код: {responce.status_code}')
 
-    except requests.exceptions.Timeout:
-        print(f'Timeout при загрузке {resource}')
+    # except requests.exceptions.Timeout:
+    #     print(f'Timeout при загрузке {resource}')
+    except Exception as e:
+        print(f'Ошибка при загрузке {resource}: {e}')
+        exit()
 
 # Трансформация данных пользователей: распаковка полей address и company
 def transform_users():
@@ -96,11 +100,13 @@ def load_to_db():
 
 
 if __name__ == '__main__':
-    # resource_list = ['users', 'posts', 'comments']
+    check_connect()
+    os.makedirs('data', exist_ok=True)
+    resource_list = ['users', 'posts', 'comments']
 
-    # for res in resource_list:
-    #     fetch_save(res)
-    #     time.sleep(1)
+    for res in resource_list:
+        fetch_save(res)
+        time.sleep(1)
 
     transform_users()
     init_db()
