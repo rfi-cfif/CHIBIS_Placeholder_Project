@@ -34,25 +34,52 @@ def get_session():
     return session
 
 
+# Загрузка данных батчами
+def fetch_batch(url):
+    batch_size = 100
+    all_data = []
+    start = 0
+    session = get_session()
+
+    while True:
+        params = {'_start': start, '_limit': batch_size}
+        try:
+            response = session.get(url, params=params, timeout=10)
+            response.raise_for_status()
+            data = response.json()
+
+            if not data:
+                break
+
+            all_data += data
+            start += batch_size
+            time.sleep(0.5)
+        
+        except Exception as e:
+            print(f'Ошибка при загрузке батча: {e}')
+            break
+    
+    return all_data
+
+
 # Загрузка ресурсов и сохранение их в формате CSV
 def fetch_save(resource):
     print(f'Загрузка {resource}..')
 
     try:
-        session = get_session()
-        responce = session.get(f'{BASE_URL}/{resource}', timeout=20)
+        url = f'{BASE_URL}/{resource}'
+        data = fetch_batch(url)
 
-        if responce.status_code == 200:
-            data = responce.json()
+        if data:
             df = pd.DataFrame(data)
             df.to_csv(f'data/{resource}.csv', index=False)
-            print(f'{resource} успешно сохранено в data')
+            print(f'{resource} успешно сохранено в data ({len(df)} строк)')
         else:
-            print(f'Загрузить {resource} не удалось.. Статус код: {responce.status_code}')
+            print(f'Загрузить {resource} не удалось..')
 
     except Exception as e:
         print(f'Ошибка при загрузке {resource}: {e}')
-        exit()
+        return
 
 
 # Трансформация данных пользователей: распаковка полей address и company
@@ -75,11 +102,11 @@ def transform_users():
         ], axis=1)
 
         df_res.to_csv('data/users_transformed.csv', index=False)
-        print('users успешно транформированы и сохранены')
+        print('users успешно транформирован и сохранён')
     
     except Exception as e:
         print(f'Ошибка при трансформации users: {e}')
-        exit()
+        return
 
 
 # Создание БД, если нет, и открытие соединения
@@ -116,7 +143,7 @@ def load_to_db():
     
     except Exception as e:
         print(f'Ошибка при загрузке данных в БД: {e}')
-        exit()
+        return
 
 
 if __name__ == '__main__':
