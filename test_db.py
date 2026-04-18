@@ -1,28 +1,26 @@
 import sqlite3
 
 
+query = '''
+    SELECT DISTINCT u.name, p.title, c.body
+    FROM users u
+    JOIN posts p ON u.id = p.userId
+    JOIN comments c ON p.id = c.postId
+    LIMIT 10;
+    '''
+
+
 # Проверка БД на выполнении запроса
 def check_db():
     try: 
         conn = sqlite3.connect('data/placeholder.db')
         cursor = conn.cursor()
-
-        query = '''
-        SELECT DISTINCT u.name, p.title, c.body
-        FROM users u
-        JOIN posts p ON u.id = p.userId
-        JOIN comments c ON p.id = c.postId
-        LIMIT 10;
-        '''
-        
         cursor.execute(query)
         res = cursor.fetchall()
 
-        print(f"{'Имя':<12} | {'Пост':<30} | {'Коммент'}")
-        print('_' * 90)
-        for name, post, comm in res:
-            print(f"{name:<12} | {post[:30]:<30} | {comm[:25]}")
-        
+        for row in res:
+            print(*row, sep=' | ')
+            print('-' * 80)
         conn.close()
         
     except Exception as e:
